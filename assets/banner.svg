@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#111129"/><stop offset="1" stop-color="#28114b"/></linearGradient><linearGradient id="accent" x2="1" y2="1"><stop stop-color="#ee85ff"/><stop offset="1" stop-color="#65ccff"/></linearGradient></defs>
+<rect width="1000" height="300" rx="28" fill="url(#bg)"/><circle cx="160" cy="150" r="105" fill="#b76dff" opacity=".10"/>
+<path d="M83 137L188 95V202L83 161Z" fill="none" stroke="url(#accent)" stroke-width="12" stroke-linejoin="round"/><path d="M100 169L116 215H145L130 181M207 124q25 26 0 52M226 105q47 45 0 92" fill="none" stroke="#9ee3ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300" y="132" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">ULTRA</text><text x="300" y="197" fill="#acbaff" font-family="Arial,sans-serif" font-size="58" font-weight="700">PROMOTION BOT</text><text x="303" y="235" fill="#cecbe9" font-family="Arial,sans-serif" font-size="17" letter-spacing="3">YOUR ACCOUNTS · YOUR GROUPS · YOUR SCHEDULE</text></svg>

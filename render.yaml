@@ -1,0 +1,22 @@
+services:
+  - type: worker
+    name: ultra-promotion-bot
+    runtime: docker
+    plan: starter
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: API_ID
+        sync: false
+      - key: API_HASH
+        sync: false
+      - key: SESSION_ENCRYPTION_KEY
+        sync: false
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: promotion-data
+      mountPath: /data
+      sizeGB: 1
