@@ -8,10 +8,7 @@ from unittest.mock import AsyncMock
 
 from cryptography.fernet import Fernet
 from telethon.errors import FloodWaitError
-from accounts import normalize_link
-from main import Bot, is_admin
-from scheduler import Scheduler, make_pairs
-from store import Store
+from main import Bot, is_admin, normalize_link, Scheduler, make_pairs, Store
 
 
 class FakeManager:

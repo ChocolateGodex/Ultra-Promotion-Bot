@@ -71,44 +71,29 @@ A welcome reply is sent only in response to an incoming private message from a n
 
 Use only accounts that you own or are explicitly authorized to operate.
 
-### 2. Set environment variables
+### 2. Build and run one-time setup
 
 ```bash
 git clone https://github.com/ChocolateGodex/Ultra-Promotion-Bot.git
 cd Ultra-Promotion-Bot
-cp .env.example .env
+docker compose build
+docker compose run --rm ultra-promotion-bot python main.py --setup
 ```
 
-Generate an encryption key **once**, using Docker (no local Python packages needed):
+The interactive wizard asks for the BotFather token, your numeric admin ID, the Telegram API ID and API hash. Secret prompts are hidden. For a new installation, press Enter at the encryption-key prompt to generate a key automatically. No environment variables or `.env` file are needed. Setup saves the credentials and key in `data/config.json` with mode `0600`; **the file contains plaintext secrets**. Keep the folder and backups private. For an existing database, provide the original session encryption key instead—see [Migrating](#-migrating-from-the-environment-variable-version).
 
-```bash
-docker run --rm python:3.12-slim sh -c 'pip install -q cryptography && python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"'
-```
-
-Edit `.env` and fill in your own values:
-
-```dotenv
-BOT_TOKEN=your_botfather_token
-ADMIN_ID=123456789
-API_ID=123456
-API_HASH=your_api_hash
-SESSION_ENCRYPTION_KEY=your_generated_fernet_key
-DATA_DIR=/data
-```
-
-Keep the same encryption key on every restart; the saved sessions cannot be decrypted without it. Back up the key separately and securely. Never commit `.env` or session files.
+Alternatively, set `BOT_TOKEN`, `ADMIN_ID`, `API_ID`, and `API_HASH` at the top of `main.py`; an encryption key will be generated and saved in `data/config.json` on the first run. You can also set `SESSION_ENCRYPTION_KEY` to your existing Fernet key. Values set in `main.py` take precedence over wizard values. **Do not commit a `main.py` containing credentials or publish it to a public repository.** The wizard is safer for a public repository.
 
 ### 3. Start the bot
 
 ```bash
-mkdir -p data
-chmod 700 data
-chmod 600 .env
-docker compose up -d --build
+docker compose up -d
 docker compose logs -f ultra-promotion-bot
 ```
 
-Open your bot in a private Telegram chat and press `/start`. Only the user ID configured as `ADMIN_ID` can operate it. Run **exactly one instance** of this app with this token and database; multiple instances may duplicate work or conflict.
+Open your bot in a private Telegram chat and press `/start`. Only the configured Telegram user ID can operate it. Run **exactly one instance** with this token and database; multiple instances may duplicate work or conflict.
+
+For local Python instead of Docker, run `pip install -r requirements.txt`, then `python main.py --setup` and `python main.py`. Data is stored in `./data` relative to the working directory by default. You can change `DATA_DIR` at the top of `main.py` if needed.
 
 ### 4. Configure a campaign
 
@@ -132,44 +117,25 @@ The bot normalizes public usernames and legacy invite links, but two different i
 
 ## 🌍 Deployment
 
-This is a **background worker**, not a website. It uses outbound connections to Telegram and needs persistent storage mounted at `DATA_DIR`. Do not expose an HTTP port just for this bot.
+This is a **background worker**, not a website. It needs outbound access to Telegram, a persistent data directory and exactly one running instance. The only application Python file is `main.py`; `requirements.txt` lists dependencies and the Docker files define container deployment.
 
 ### Docker / Linux VPS
 
-Follow Quick start. This works on a suitable Linux VPS, including AWS EC2, Google Compute Engine, Azure Virtual Machines, DigitalOcean Droplets and Oracle Cloud Compute. Create a Linux VM, install Docker and Compose, clone the repo, configure `.env`, and run the Compose command above. Restrict access to the machine and back up `data/` securely.
+Follow Quick start above. Compose mounts the host `./data` directory at `/app/data`, the application’s default working-directory data folder. Keep the mounted directory private and back it up securely. Run the interactive setup command on the host before starting the service.
 
-### Railway
+### Railway or Render
 
-1. Create a Railway project and deploy this GitHub repository using the included `railway.json` / Dockerfile.
-2. Add a persistent volume mounted at `/data` **before using the bot**. Set `DATA_DIR=/data`.
-3. Add `BOT_TOKEN`, `ADMIN_ID`, `API_ID`, `API_HASH`, and `SESSION_ENCRYPTION_KEY` as service variables.
-4. Run one replica only. Deploy, check logs, and open the control bot in Telegram.
+Use a long-running Docker worker and attach a persistent volume at `/app/data` before setup. The Render blueprint requests a 1 GB disk. Open an interactive shell on the deployed service, run `python main.py --setup`, then restart the worker. Your plan must support a persistent volume and a terminal; otherwise use a Docker host where you can run setup. If your platform cannot start a shell before the worker exits, configure the persistent volume on a suitable host first or use a platform that supports an interactive one-off setup command. No service environment variables are needed. Run one replica only.
 
-### Render
+### Migrating from the environment-variable version
 
-1. Create a **Background Worker** from this repository, using Docker, or use the included `render.yaml` blueprint.
-2. Use a plan that supports a persistent disk and attach one at `/data`; the blueprint requests a 1 GB disk. Set `DATA_DIR=/data`.
-3. Add the five secret variables shown in `.env.example` in the Render dashboard.
-4. Run one worker instance, deploy and check logs. Disk availability and pricing depend on your Render plan.
-
-For other platforms, choose a long-running worker/container with persistent storage, outbound Telegram access, one replica and environment variables. Serverless functions that stop between requests are not suitable.
-
-## ⚙️ Environment variables
-
-| Variable | Description |
-|:--|:--|
-| `BOT_TOKEN` | BotFather token for the control bot. |
-| `ADMIN_ID` | Numeric Telegram user ID allowed to operate the bot. |
-| `API_ID` | Numeric Telegram application ID. |
-| `API_HASH` | Telegram application hash. |
-| `SESSION_ENCRYPTION_KEY` | Fernet key for encrypting account sessions in SQLite. |
-| `DATA_DIR` | Persistent directory, default `/data`. |
+Stop the old worker first. Back up the existing `data/` directory **and the original `SESSION_ENCRYPTION_KEY`** before changing anything. The database format is unchanged. For Docker Compose, the same host `./data` directory is now mounted at `/app/data` instead of `/data`; for a platform volume, mount the existing volume at `/app/data`, or change `DATA_DIR` in `main.py` to the old `/data` path and keep that mount. Check that `ultra.sqlite3` is present in the selected data folder. Run `python main.py --setup` there and enter the **original encryption key** at the prompt, along with the other credentials. The wizard checks the key against a saved account when one exists. A missing or wrong key will not be replaced silently. Only then restart the worker. If the original key is lost, saved encrypted sessions cannot be recovered; restore a backup or re-add your accounts to a fresh database.
 
 Defaults: five minutes between promotion attempts, 24-hour campaign duration, 60 seconds between group join attempts, and welcome replies off. The promotion interval supports 1–1,440 minutes; campaign duration supports 1–43,200 minutes; join interval supports 30–86,400 seconds.
 
 ## 🔐 Session & security advice
 
-- A Telegram user session is effectively full access to that account. Store the encryption key, bot token, API hash, `.env` and backups as secrets. Account names, IDs, group links, campaign text and queue state are **not** encrypted in SQLite.
+- A Telegram user session is effectively full access to that account. Store `data/config.json`, any edited `main.py` with credentials, and backups as secrets. The config file stores the encryption key alongside the encrypted database; this protects against database-only exposure, not a compromise of the whole data directory. Account names, IDs, group links, campaign text and queue state are **not** encrypted in SQLite.
 - Login codes, two-step passwords and imported sessions are sent to the control bot in a Telegram private chat, which is **not end-to-end encrypted**. The bot tries to delete sensitive messages after receiving them, but cannot guarantee deletion from Telegram infrastructure, backups, notifications or clients. Prefer a private, trusted environment; never share these credentials with another person.
 - Removing an account deletes its saved session from this app but does **not** revoke the Telegram session itself. To revoke it, use Telegram’s active sessions/devices settings. Securely delete any backups or uploaded session files you no longer need.
 - The service needs a persistent volume. Losing the database loses the saved sessions, settings and queue. Losing the encryption key makes the encrypted sessions unreadable.

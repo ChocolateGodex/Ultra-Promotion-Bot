@@ -2,8 +2,5 @@ services:
   ultra-promotion-bot:
     build: .
     restart: unless-stopped
-    env_file: .env
-    environment:
-      DATA_DIR: /data
     volumes:
-      - ./data:/data
+      - ./data:/app/data

@@ -1,6 +1,5 @@
 .env
 .env.*
-!.env.example
 data/
 .venv/
 __pycache__/
@@ -9,3 +8,5 @@ __pycache__/
 *.session
 *.session-journal
 *.sqlite3
+config.json
+.config-*.tmp
